@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>DocuMind AI | Private Document Intelligence</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            min-height: 100vh;
+            color: #f1f5f9;
+        }
+        
+        .container { max-width: 1400px; margin: 0 auto; padding: 40px 20px; }
+        
+        /* Header */
+        .header { text-align: center; margin-bottom: 48px; }
+        .logo { font-size: 2.5rem; font-weight: 800; background: linear-gradient(135deg, #60a5fa, #34d399); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .tagline { color: #94a3b8; margin-top: 8px; }
+        
+        /* Two Column Layout */
+        .two-column { display: grid; grid-template-columns: 1fr 1.5fr; gap: 24px; margin-bottom: 48px; }
+        @media (max-width: 768px) { .two-column { grid-template-columns: 1fr; } }
+        
+        /* Document Panel */
+        .panel {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 24px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .panel-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .upload-area {
+            border: 2px dashed #3b82f6;
+            border-radius: 16px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: rgba(59,130,246,0.1);
+        }
+        
+        .upload-area:hover { background: rgba(59,130,246,0.2); border-color: #60a5fa; }
+        .file-input { display: none; }
+        
+        .document-list {
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .doc-item {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .doc-name {
+            font-size: 0.85rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 200px;
+        }
+        
+        .doc-delete {
+            background: none;
+            border: none;
+            color: #ef4444;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        
+        /* Chat Panel */
+        .chat-messages {
+            height: 400px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            padding: 8px;
+        }
+        
+        .message { margin-bottom: 16px; display: flex; }
+        .message.user { justify-content: flex-end; }
+        .message-content {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+        .message.user .message-content { background: #3b82f6; border-bottom-right-radius: 4px; }
+        .message.assistant .message-content { background: #334155; border-bottom-left-radius: 4px; }
+        .message.system .message-content { background: #1e293b; color: #94a3b8; font-style: italic; font-size: 0.8rem; }
+        
+        .input-area { display: flex; gap: 12px; }
+        .input-area input {
+            flex: 1;
+            padding: 14px 18px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 40px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+        }
+        .input-area input:focus { border-color: #3b82f6; }
+        .send-btn {
+            background: #3b82f6;
+            border: none;
+            color: white;
+            padding: 0 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        /* Status */
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            margin-bottom: 12px;
+        }
+        .status-ready { background: #d1fae5; color: #065f46; }
+        .status-loading { background: #fef3c7; color: #92400e; }
+        .progress-bar { width: 100%; height: 4px; background: #334155; border-radius: 2px; overflow: hidden; margin-top: 8px; }
+        .progress-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #60a5fa, #34d399); transition: width 0.3s; }
+        
+        /* Pricing */
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 48px;
+        }
+        .pricing-card {
+            background: rgba(30, 41, 59, 0.8);
+            border-radius: 20px;
+            padding: 24px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .pricing-card:hover { transform: translateY(-5px); border-color: #3b82f6; }
+        .pricing-card.popular { border: 2px solid #3b82f6; }
+        .price { font-size: 2rem; font-weight: 800; color: #60a5fa; }
+        .features { list-style: none; margin: 20px 0; text-align: left; font-size: 0.85rem; }
+        .features li { margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+        .features li::before { content: "✓"; color: #34d399; }
+        .btn {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+        }
+        .footer { text-align: center; padding: 40px 20px 20px; color: #64748b; font-size: 0.7rem; border-top: 1px solid rgba(255,255,255,0.1); margin-top: 48px; }
+        
+        .typing { color: #94a3b8; font-size: 0.8rem; padding: 8px; display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">📄 DocuMind AI</div>
+            <div class="tagline">Chat with your documents. Private AI that runs on your device.</div>
+        </div>
+
+        <!-- Pricing Section -->
+        <div class="pricing-grid">
+            <div class="pricing-card" onclick="selectPlan('free')">
+                <div class="plan-name">Free</div>
+                <div class="price">$0</div>
+                <ul class="features">
+                    <li>3 document uploads</li>
+                    <li>50 messages/day</li>
+                    <li>Basic AI model</li>
+                </ul>
+                <button class="btn">Current Plan</button>
+            </div>
+            <div class="pricing-card popular" onclick="selectPlan('pro')">
+                <div class="plan-name">Pro</div>
+                <div class="price">$10<span style="font-size:0.8rem;">/mo</span></div>
+                <ul class="features">
+                    <li>Unlimited documents</li>
+                    <li>Unlimited messages</li>
+                    <li>Advanced AI model</li>
+                    <li>PDF, DOCX, TXT support</li>
+                    <li>Priority support</li>
+                </ul>
+                <button class="btn">Upgrade →</button>
+            </div>
+            <div class="pricing-card" onclick="selectPlan('business')">
+                <div class="plan-name">White Label</div>
+                <div class="price">$2,000<span style="font-size:0.8rem;">/mo</span></div>
+                <ul class="features">
+                    <li>Your branding</li>
+                    <li>Custom domain</li>
+                    <li>Unlimited users</li>
+                    <li>Keep 100% of revenue</li>
+                </ul>
+                <button class="btn">Contact Sales</button>
+            </div>
+        </div>
+
+        <!-- Main App -->
+        <div class="two-column">
+            <!-- Documents Panel -->
+            <div class="panel">
+                <div class="panel-title">
+                    <span>📁</span> Document Library
+                    <span id="statusBadge" class="status-badge status-loading" style="margin-left: auto;">Loading AI...</span>
+                </div>
+                <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                    📎 Tap to upload PDF, DOCX, or TXT<br>
+                    <small>Documents stay on your device. Never uploaded to any server.</small>
+                </div>
+                <input type="file" id="fileInput" class="file-input" accept=".pdf,.docx,.doc,.txt" multiple onchange="handleFiles(this.files)">
+                <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+                <div id="progressText" style="font-size:0.7rem; color:#94a3b8; margin-top:8px;"></div>
+                <div id="documentList" class="document-list">
+                    <div style="text-align:center; color:#64748b; padding:20px;">No documents yet. Upload a PDF to start chatting.</div>
+                </div>
+            </div>
+
+            <!-- Chat Panel -->
+            <div class="panel">
+                <div class="panel-title">
+                    <span>💬</span> Chat with AI
+                </div>
+                <div id="chatMessages" class="chat-messages">
+                    <div class="message assistant">
+                        <div class="message-content">✨ DocuMind AI is ready! Upload a document (PDF, DOCX, TXT) and ask questions about it. All processing happens on your device — private and secure.</div>
+                    </div>
+                </div>
+                <div class="input-area">
+                    <input type="text" id="userInput" placeholder="Ask about your documents..." disabled>
+                    <button id="sendBtn" class="send-btn" disabled>Send</button>
+                </div>
+                <div id="typingIndicator" class="typing">🤖 AI is thinking...</div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>🔒 100% private. Your documents never leave your device. All AI processing uses your device's GPU via WebGPU.</p>
+            <p>© 2026 DocuMind AI | Private Document Intelligence</p>
+        </div>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "@mlc-ai/web-llm": "https://esm.run/@mlc-ai/web-llm@0.2.72",
+                "pdfjs-dist": "https://esm.sh/pdfjs-dist@4.0.379"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as webllm from '@mlc-ai/web-llm';
+        import * as pdfjsLib from 'pdfjs-dist';
+        
+        // ============================================================
+        // CONFIGURATION
+        // ============================================================
+        let engine = null;
+        let isReady = false;
+        let messages = [];
+        let documents = [];
+        let documentChunks = [];
+        
+        // DOM Elements
+        const statusBadge = document.getElementById('statusBadge');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const chatMessages = document.getElementById('chatMessages');
+        const typingIndicator = document.getElementById('typingIndicator');
+        const documentListDiv = document.getElementById('documentList');
+        
+        // Load saved documents from localStorage
+        function loadDocuments() {
+            const saved = localStorage.getItem('documind_documents');
+            if (saved) {
+                documents = JSON.parse(saved);
+                displayDocuments();
+            }
+        }
+        
+        function saveDocuments() {
+            localStorage.setItem('documind_documents', JSON.stringify(documents));
+        }
+        
+        function displayDocuments() {
+            if (documents.length === 0) {
+                documentListDiv.innerHTML = '<div style="text-align:center; color:#64748b; padding:20px;">No documents yet. Upload a PDF to start chatting.</div>';
+                return;
+            }
+            
+            documentListDiv.innerHTML = documents.map((doc, idx) => `
+                <div class="doc-item">
+                    <span class="doc-name">📄 ${doc.name.substring(0, 40)}${doc.name.length > 40 ? '...' : ''}</span>
+                    <div>
+                        <span style="font-size:0.7rem; color:#64748b; margin-right:8px;">${doc.chunks} chunks</span>
+                        <button class="doc-delete" onclick="deleteDocument(${idx})">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        window.deleteDocument = (idx) => {
+            documents.splice(idx, 1);
+            saveDocuments();
+            displayDocuments();
+            rebuildDocumentChunks();
+            addMessage('system', `🗑️ Document removed. ${documents.length} documents remain in knowledge base.`);
+        };
+        
+        function rebuildDocumentChunks() {
+            documentChunks = [];
+            documents.forEach(doc => {
+                if (doc.chunksData) {
+                    documentChunks.push(...doc.chunksData);
+                }
+            });
+        }
+        
+        // Extract text from PDF using PDF.js
+        async function extractPDFText(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            let fullText = '';
+            
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                const pageText = textContent.items.map(item => item.str).join(' ');
+                fullText += pageText + '\n';
+            }
+            return fullText;
+        }
+        
+        // Extract text from TXT
+        async function extractTXTText(file) {
+            return await file.text();
+        }
+        
+        // Split text into chunks
+        function chunkText(text, chunkSize = 500) {
+            const chunks = [];
+            const sentences = text.split(/(?<=[.!?])\s+/);
+            let currentChunk = '';
+            
+            for (const sentence of sentences) {
+                if ((currentChunk + sentence).length > chunkSize && currentChunk) {
+                    chunks.push(currentChunk.trim());
+                    currentChunk = sentence;
+                } else {
+                    currentChunk += (currentChunk ? ' ' : '') + sentence;
+                }
+            }
+            if (currentChunk) chunks.push(currentChunk.trim());
+            return chunks;
+        }
+        
+        // Find relevant chunks for a question
+        function findRelevantChunks(question, maxChunks = 5) {
+            const questionLower = question.toLowerCase();
+            const scoredChunks = documentChunks.map(chunk => {
+                let score = 0;
+                const words = questionLower.split(' ');
+                for (const word of words) {
+                    if (word.length > 3 && chunk.text.toLowerCase().includes(word)) {
+                        score++;
+                    }
+                }
+                return { chunk, score };
+            });
+            scoredChunks.sort((a, b) => b.score - a.score);
+            return scoredChunks.slice(0, maxChunks).filter(c => c.score > 0).map(c => c.chunk.text);
+        }
+        
+        async function handleFiles(files) {
+            for (const file of files) {
+                if (!file.name.match(/\.(pdf|txt|docx?)$/i)) {
+                    addMessage('system', `⚠️ Unsupported file type: ${file.name}`);
+                    continue;
+                }
+                
+                progressText.innerText = `Processing ${file.name}...`;
+                progressFill.style.width = '30%';
+                
+                try {
+                    let text = '';
+                    if (file.name.endsWith('.pdf')) {
+                        text = await extractPDFText(file);
+                    } else if (file.name.endsWith('.txt')) {
+                        text = await extractTXTText(file);
+                    } else if (file.name.endsWith('.doc') || file.name.endsWith('.docx')) {
+                        addMessage('system', `⚠️ DOCX support coming soon. For now, save as PDF or TXT.`);
+                        continue;
+                    }
+                    
+                    const chunks = chunkText(text, 500);
+                    const chunksData = chunks.map((text, idx) => ({ id: `${file.name}_${idx}`, text, source: file.name }));
+                    
+                    documents.push({
+                        name: file.name,
+                        size: file.size,
+                        chunks: chunks.length,
+                        chunksData: chunksData,
+                        uploadedAt: new Date().toISOString()
+                    });
+                    
+                    saveDocuments();
+                    rebuildDocumentChunks();
+                    
+                    progressFill.style.width = '100%';
+                    progressText.innerText = `✅ Processed ${file.name} (${chunks.length} chunks)`;
+                    setTimeout(() => { progressText.innerText = ''; progressFill.style.width = '0%'; }, 2000);
+                    
+                    addMessage('system', `✅ Document added: "${file.name}" (${chunks.length} chunks). You can now ask questions about it.`);
+                    displayDocuments();
+                    
+                } catch (err) {
+                    console.error(err);
+                    addMessage('system', `❌ Failed to process ${file.name}: ${err.message}`);
+                }
+            }
+        }
+        
+        // System prompt with document context
+        function getSystemPrompt(question) {
+            const relevantChunks = findRelevantChunks(question);
+            let context = '';
+            if (relevantChunks.length > 0) {
+                context = 'Here is the relevant content from your documents:\n\n' + relevantChunks.join('\n\n---\n\n');
+            }
+            
+            return `You are DocuMind AI, a private document analysis assistant running 100% locally on the user's device.
+            
+${context}
+
+Instructions:
+- Answer questions based ONLY on the document content provided above.
+- If the answer is not in the documents, say "I don't have information about that in your documents."
+- Be concise, helpful, and professional.
+- This AI is private — no data ever leaves the user's device.`;
+        }
+        
+        // Initialize AI Engine
+        async function initEngine() {
+            try {
+                statusBadge.className = 'status-badge status-loading';
+                statusBadge.innerHTML = '⏳ Loading AI...';
+                progressFill.style.width = '5%';
+                progressText.innerText = 'Initializing WebGPU...';
+                
+                const initProgress = (report) => {
+                    const percent = Math.floor(report.progress * 100);
+                    progressFill.style.width = percent + '%';
+                    progressText.innerText = `Downloading AI: ${report.text || 'Loading...'} (${percent}%)`;
+                };
+                
+                engine = await webllm.CreateMLCEngine('TinyLlama-1.1B-Chat-v0.4-q4f32_1-MLC', { 
+                    initProgressCallback: initProgress 
+                });
+                
+                statusBadge.className = 'status-badge status-ready';
+                statusBadge.innerHTML = '✅ AI Ready';
+                progressFill.style.width = '100%';
+                progressText.innerText = 'AI ready! Upload documents to start.';
+                setTimeout(() => { progressText.innerText = ''; }, 2000);
+                
+                isReady = true;
+                userInput.disabled = false;
+                sendBtn.disabled = false;
+                userInput.focus();
+                
+                addMessage('assistant', '✨ DocuMind AI is ready! Upload your documents (PDFs, TXT files) and I\'ll answer questions based on their content. All processing stays on your device — completely private.');
+                
+            } catch (err) {
+                console.error(err);
+                statusBadge.className = 'status-badge status-loading';
+                statusBadge.innerHTML = '⚠️ WebGPU Required';
+                progressText.innerText = 'Use Chrome or Edge browser for AI features.';
+                addMessage('system', `❌ Error: ${err.message}\n\nPlease use Chrome or Edge browser with WebGPU support.`);
+            }
+        }
+        
+        function addMessage(role, content) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${role}`;
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.innerHTML = content.replace(/\n/g, '<br>');
+            msgDiv.appendChild(contentDiv);
+            chatMessages.appendChild(msgDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            messages.push({ role: role === 'user' ? 'user' : 'assistant', content: content });
+        }
+        
+        async function sendMessage() {
+            const question = userInput.value.trim();
+            if (!question || !isReady) return;
+            
+            addMessage('user', question);
+            userInput.value = '';
+            typingIndicator.style.display = 'block';
+            sendBtn.disabled = true;
+            
+            const chatHistory = [
+                { role: 'system', content: getSystemPrompt(question) },
+                ...messages.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content }))
+            ];
+            
+            try {
+                const chunks = await engine.chat.completions.create({
+                    messages: chatHistory,
+                    stream: true,
+                    max_tokens: 512,
+                    temperature: 0.7
+                });
+                
+                let reply = '';
+                let replyDiv = null;
+                
+                for await (const chunk of chunks) {
+                    const delta = chunk.choices[0]?.delta?.content || '';
+                    reply += delta;
+                    if (!replyDiv) {
+                        const msgDiv = document.createElement('div');
+                        msgDiv.className = 'message assistant';
+                        replyDiv = document.createElement('div');
+                        replyDiv.className = 'message-content';
+                        msgDiv.appendChild(replyDiv);
+                        chatMessages.appendChild(msgDiv);
+                    }
+                    replyDiv.innerHTML = reply.replace(/\n/g, '<br>');
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                }
+                
+                messages.push({ role: 'assistant', content: reply });
+                
+            } catch (err) {
+                console.error(err);
+                addMessage('assistant', `❌ Error: ${err.message}`);
+            } finally {
+                typingIndicator.style.display = 'none';
+                sendBtn.disabled = false;
+                userInput.focus();
+            }
+        }
+        
+        // Payment / Plan Selection
+        window.selectPlan = (plan) => {
+            if (plan === 'pro') {
+                alert('Pro plan: $10/month\n- Unlimited documents\n- Unlimited messages\n- Advanced AI model\n\nSet up Stripe payment to activate.');
+            } else if (plan === 'business') {
+                alert('White Label: $2,000/month\n- Your branding\n- Custom domain\n- Unlimited users\n- Keep 100% of revenue\n\nContact: sales@documind.ai');
+            }
+        };
+        
+        // Event Listeners
+        userInput.addEventListener('keypress', (e) => { if (e.key === 'Enter' && isReady && !sendBtn.disabled) sendMessage(); });
+        sendBtn.addEventListener('click', sendMessage);
+        window.handleFiles = handleFiles;
+        
+        // Expose PDF upload function
+        window.deleteDocument = window.deleteDocument;
+        window.selectPlan = window.selectPlan;
+        
+        // Load saved documents and start
+        loadDocuments();
+        initEngine();
+    </script>
+</body>
+</html>
